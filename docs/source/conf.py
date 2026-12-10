@@ -6,8 +6,8 @@ project = 'microGWAS'
 copyright = '2024, Microbial Pangenomes Lab'
 author = 'Microbial Pangenomes Lab'
 
-release = '0.9'
-version = '0.9.0'
+release = '0.10'
+version = '0.10.0'
 
 # -- General configuration
 
