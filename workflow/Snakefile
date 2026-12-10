@@ -351,6 +351,7 @@ rule prepare_wg:
             --kmers {input.unitigs} \
             --wg enet --save-vars {params.variants} \
             --cor-filter 0.0 \
+            --covariates {input.phenotypes} \
             {params.covariates} \
             --cpu {threads} >> {log} 2>&1
     """
@@ -533,6 +534,7 @@ rule run_pyseer:
     gpa=config["pangenome"],
     struct=config["structural"],
     phenotypes=os.path.join(config["association_inputs"], "{target}/phenotypes.tsv"),
+    covariates=config["samples"],
     similarity=os.path.join(config["association_inputs"], "{target}/similarity.tsv"),
     distances=os.path.join(config["association_inputs"], "{target}/distances.tsv"),
     lineages=os.path.join(config["association_inputs"], "{target}/lineages.tsv")
@@ -560,6 +562,7 @@ rule run_pyseer:
            --lineage --lineage-clusters {input.lineages} \
            --lineage-file out/associations/{wildcards.target}/unitigs_lineage.txt \
            --distances {input.distances} \
+           --covariates {input.covariates} \
            {params.covariates} \
            > {log} 2>&1
     pyseer --phenotypes {input.phenotypes} \
@@ -569,6 +572,7 @@ rule run_pyseer:
            --lmm \
            --output-patterns out/associations/{wildcards.target}/unitigs_patterns.txt \
            --cpu {threads} \
+           --covariates {input.covariates} \
            {params.covariates} \
            > {output.unitigs} 2>> {log} && \
     sleep 5 && \
@@ -580,6 +584,7 @@ rule run_pyseer:
            --lmm --uncompressed \
            --output-patterns out/associations/{wildcards.target}/gpa_patterns.txt \
            --cpu {threads} \
+           --covariates {input.covariates} \
            {params.covariates} \
            > {output.gpa} 2>> {log} && \
     sleep 5 && \
@@ -591,6 +596,7 @@ rule run_pyseer:
            --lmm --uncompressed \
            --output-patterns out/associations/{wildcards.target}/struct_patterns.txt \
            --cpu {threads} \
+           --covariates {input.covariates} \
            {params.covariates} \
            > {output.struct} 2>> {log} && \
     sleep 5 && \
@@ -625,6 +631,7 @@ rule run_pyseer_vcf:
     common=config["common_snps"],
     regions=config["regions"],
     phenotypes=os.path.join(config["association_inputs"], "{target}/phenotypes.tsv"),
+    covariates=config["samples"],
     similarity=os.path.join(config["association_inputs"], "{target}/similarity.tsv"),
     lineages=os.path.join(config["association_inputs"], "{target}/lineages.tsv"),
     patterns="out/associations/{target}/unitigs_patterns.txt",
@@ -648,6 +655,7 @@ rule run_pyseer_vcf:
            --lmm \
            --output-patterns out/associations/{wildcards.target}/rare_patterns.txt \
            --cpu 1 \
+           --covariates {input.covariates} \
            {params.covariates} \
            > {output.rare} 2> {log} && \
     cat <(head -1 {output.rare}) <(LC_ALL=C awk -v pval=$(python workflow/scripts/count_patterns.py --threshold {input.patterns}) '$4<pval {{print $0}}' {output.rare}) > {output.rare_f}
@@ -658,6 +666,7 @@ rule run_pyseer_vcf:
            --lmm \
            --output-patterns out/associations/{wildcards.target}/vcf_patterns.txt \
            --cpu 1 \
+           --covariates {input.covariates} \
            {params.covariates} \
            > {output.common} 2>> {log} && \
     cat <(head -1 {output.common}) <(LC_ALL=C awk -v pval=$(python workflow/scripts/count_patterns.py --threshold {input.patterns}) '$4<pval {{print $0}}' {output.common}) > {output.common_f} && \
@@ -705,6 +714,7 @@ rule run_wg:
     unitigs=config["unitigs"],
     variants=os.path.join(config["wg_inputs"], "{target}/variants.pkl"),
     phenotypes=os.path.join(config["wg_inputs"], "{target}/phenotypes.tsv"),
+    covariates=config["samples"],
     similarity=os.path.join(config["wg_inputs"], "{target}/similarity.tsv"),
     distances=os.path.join(config["wg_inputs"], "{target}/distances.tsv"),
     lineages=os.path.join(config["wg_inputs"], "{target}/lineages.tsv")
@@ -738,6 +748,7 @@ rule run_wg:
            --lineage-clusters {input.lineages} \
            --cor-filter 0.0 \
            --save-predictions {output.ridge_o} \
+           --covariates {input.covariates} \
            {params.covariates} 2> {log} \
            | grep -v 'cv.glmnet' \
            > {output.ridge}
@@ -753,6 +764,7 @@ rule run_wg:
            --lineage-clusters {input.lineages} \
            --cor-filter 0.0 \
            --save-predictions {output.lasso_o} \
+           --covariates {input.covariates} \
            {params.covariates} 2>> {log} \
            | grep -v 'cv.glmnet' \
            > {output.lasso}
@@ -1340,6 +1352,7 @@ rule run_panfeed:
   input:
     kmers=config["panfeed_patterns"],
     phenotypes=os.path.join(config["association_inputs"], "{target}/phenotypes.tsv"),
+    covariates=config["samples"],
     similarity=os.path.join(config["association_inputs"], "{target}/similarity.tsv"),
     distances=os.path.join(config["association_inputs"], "{target}/distances.tsv"),
     lineages=os.path.join(config["association_inputs"], "{target}/lineages.tsv"),
@@ -1361,6 +1374,7 @@ rule run_panfeed:
            --lmm --uncompressed \
            --output-patterns out/associations/{wildcards.target}/panfeed_patterns.txt \
            --cpu {threads} \
+           --covariates {input.covariates} \
            {params.covariates} \
            > {output.p} 2> {log}
     cat <(head -1 {output.p}) <(LC_ALL=C awk -v pval=$(python workflow/scripts/count_patterns.py --threshold {input.patterns}) '$4<pval {{print $0}}' {output.p}) > {output.p_f}
